@@ -1,0 +1,16 @@
+{
+  "_help": "The backup video, filmed in the simulator by studies/film_backup.py (it fills film/sim_*.mp4 and sets each clip's speed to fit its slot). Same format as video_shots.json. Every clip is marked Simulator in the corner.",
+  "corner_note": "Simulator",
+  "shots": [
+    {"card": "Show me once (SMO)", "sub": "Teach a robot a job in 10 seconds, with no code", "seconds": 3},
+    {"card": "A small workshop can't afford a robot programmer.", "sub": "Every new job means days of programming.", "seconds": 4},
+    {"file": "sim_1_show", "caption": "1. Sort a few parts with your own hands, once", "seconds": 8},
+    {"file": "sim_2_understand", "caption": "2. Before and after: Gemini 4 works out the rule", "seconds": 5},
+    {"file": "sim_3_ask", "caption": "3. A part it never saw? It asks, and you just point", "seconds": 9},
+    {"file": "sim_4_plan", "caption": "4. It shows its plan before it moves", "seconds": 4},
+    {"file": "sim_5_do", "caption": "5. It does the job itself, through Hebbian's RUA", "seconds": 13},
+    {"file": "sim_6_check", "caption": "6. It checks its own work", "seconds": 4},
+    {"card": "Gemini 4  +  OpenCV  +  Hebbian RUA SDK", "sub": "Gemini understands. OpenCV measures. RUA moves. It learns the rule, not the motion, and asks when it is unsure.", "seconds": 5},
+    {"card": "Show me once (SMO)", "sub": "Show it once. It does the job. github.com/Espivc/rua-practice", "seconds": 3}
+  ]
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SMO · Show me once: on stage</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0e1013;color:#eef0f3;font-family:-apple-system,system-ui,"Segoe UI",sans-serif}
+.wrap{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh;padding:2.2vh 2.4vw;gap:1.6vh}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:2vw}
+.brand{font-size:3.4vh;font-weight:700;letter-spacing:.02em}
+.brand span{color:#ffcf4d}
+.clock{font-size:2.6vh;color:#9aa3ad;font-variant-numeric:tabular-nums}
+.job{font-size:2.6vh;color:#c9d1d9;background:#171a1f;border-radius:1.2vh;padding:1.2vh 1.6vw}
+.job b{color:#ffcf4d;font-weight:600}
+.main{display:grid;grid-template-columns:1.55fr 1fr;gap:1.6vw;min-height:0}
+.pic{background:#171a1f;border-radius:1.6vh;display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.tag{position:absolute;top:1.4vh;left:1.2vw;font-size:1.8vh;font-weight:600;background:#000b;color:#eef0f3;padding:.5vh .8vw;border-radius:.8vh;z-index:2}
+.live{position:relative;flex:none;border:.35vh solid #ff5c5c;border-radius:1.2vh;overflow:hidden;background:#000;display:none;margin-bottom:1vh}
+.live img{display:block;width:100%;max-height:30vh;object-fit:contain}
+.live b{position:absolute;top:.8vh;left:.8vw;font-size:1.7vh;background:#ff5c5c;color:#fff;padding:.3vh .6vw;border-radius:.6vh}
+.pic img{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.now{font-size:3.4vh;font-weight:600;padding:1.4vh 1.6vw;border-top:1px solid #252a31}
+.now small{display:block;font-size:1.8vh;color:#8b949e;font-weight:400;margin-bottom:.4vh;text-transform:uppercase;letter-spacing:.08em}
+.steps{background:#171a1f;border-radius:1.6vh;padding:1.6vh 1.4vw;overflow:hidden;display:flex;flex-direction:column;gap:1vh}
+.steps h2{margin:0 0 .6vh;font-size:1.8vh;color:#8b949e;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+.step{display:flex;gap:1vw;align-items:flex-start;font-size:2.3vh;line-height:1.3;opacity:.62}
+.step:last-child{opacity:1;font-weight:600}
+.dot{flex:none;width:3.4vh;height:3.4vh;border-radius:50%;display:grid;place-items:center;font-size:1.7vh;font-weight:700;color:#0e1013}
+.k-look{background:#58a6ff}.k-plan{background:#ffcf4d}.k-pick,.k-place{background:#3fb950}
+.k-miss,.k-refuse{background:#f0883e}.k-ask,.k-answer{background:#d2a8ff}
+.counts{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw}
+.count{background:#171a1f;border-radius:1.4vh;padding:1.2vh 1.2vw}
+.count b{display:block;font-size:4.6vh;line-height:1.1;font-variant-numeric:tabular-nums}
+.count span{font-size:1.9vh;color:#9aa3ad}
+.c-ok b{color:#3fb950}.c-tray b{color:#58a6ff}.c-miss b{color:#f0883e}.c-ask b{color:#d2a8ff}.c-plan b{color:#ffcf4d}
+.banner{z-index:10;position:fixed;left:3vw;right:3vw;bottom:16vh;border-radius:2vh;padding:2.4vh 2.4vw;display:none;box-shadow:0 1vh 4vh #000a}
+#ask{background:#ffcf4d;color:#1a1400}
+#ask .q{font-size:3.8vh;font-weight:700;margin-bottom:1.6vh}
+#ask input{font-size:2.6vh;padding:1vh 1vw;width:58%;border-radius:1vh;border:0}
+#ask button,#done a{font-size:2.6vh;padding:1vh 1.6vw;border-radius:1vh;border:0;margin-left:.8vw;cursor:pointer;text-decoration:none}
+#ask button{background:#1a1400;color:#ffcf4d}
+.now{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.now.done{background:#1e5f2b}.now.done small{color:#cfe8d3}
+#report{font-size:2.4vh;padding:1vh 1.6vw;border-radius:1vh;background:#fff;color:#1e5f2b;font-weight:700;text-decoration:none;display:none;flex:none}
+.opts{position:fixed;top:1vh;right:1.4vw;font-size:1.5vh;color:#59616b}
+</style></head><body>
+<div class="wrap">
+  <div class="top"><div class="brand">Show me once (SMO) <span>·</span> teach a robot a job in 10 seconds</div><div class="clock" id="clock">0:00</div></div>
+  <div class="job" id="job"><b>The job:</b> waiting for the demonstration</div>
+  <div class="main">
+    <div class="pic"><div class="tag" id="tag">What the robot sees (it parks the arm to take each photo)</div>
+      <img id="photo" alt="What the robot sees: the newest photo, or its plan drawn on it">
+
+      <div class="now" id="now"><div><small id="nowlabel">Now</small><span id="doing">Starting</span></div><a id="report" href="/report.html" target="_blank">Shift report</a></div></div>
+    <div class="steps"><div class="live" id="live"><b>● LIVE: the arm</b><img id="liveimg" alt="The simulated arm, live"></div><h2>What it has done</h2><div id="steps"></div></div>
+  </div>
+  <div class="counts">
+    <div class="count c-ok"><b id="n-ok">0</b><span>to the OK area</span></div>
+    <div class="count c-tray"><b id="n-tray">0</b><span>to the reject tray</span></div>
+    <div class="count c-plan"><b id="n-plans">0</b><span>plans shown first</span></div>
+    <div class="count c-ask"><b id="n-q">0</b><span>questions asked</span></div>
+    <div class="count c-miss"><b id="n-miss">0</b><span>missed grabs, retried</span></div>
+  </div>
+</div>
+<div class="banner" id="ask"><div class="q">The robot asks: <span id="q"></span></div>
+  <input type="text" id="answer" placeholder="Type the answer, or press Speak"><button id="send">Send</button><button id="speak">Speak</button></div>
+<label class="opts"><input type="checkbox" id="voice"> robot voice</label>
+<script>
+const $ = id => document.getElementById(id);
+const ICON = {look: "◉", plan: "▶", pick: "↑", place: "↓", miss: "!", refuse: "×", ask: "?", answer: "↩"};
+let photoN = -1, asked = "", toldDone = false;
+try { $("voice").checked = localStorage.getItem("stageVoice") === "1"; } catch (e) {}
+$("voice").onchange = () => { try { localStorage.setItem("stageVoice", $("voice").checked ? "1" : "0"); } catch (e) {} };
+const say = t => { if ($("voice").checked && window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } };
+const esc = t => String(t).replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+async function send(text) {
+  if (!text.trim()) return;
+  await fetch("/answer", {method: "POST", body: JSON.stringify({text})});
+  $("answer").value = "";
+}
+$("send").onclick = () => send($("answer").value);
+$("answer").onkeydown = e => { if (e.key === "Enter") send($("answer").value); };
+$("speak").onclick = () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) { alert("Speaking needs Chrome or Edge"); return; }
+  const r = new Rec(); r.lang = "en-US";
+  r.onresult = e => { $("answer").value = e.results[0][0].transcript; send($("answer").value); };
+  r.start();
+};
+async function poll() {
+  while (true) {
+    try {
+      const s = await (await fetch("/stage-status")).json();
+      liveUrl = s.live || "";
+      if (s.job) $("job").innerHTML = "<b>The job:</b> " + esc(s.job);
+      $("doing").textContent = s.doing;
+      $("clock").textContent = Math.floor(s.seconds / 60) + ":" + String(s.seconds % 60).padStart(2, "0");
+      const shown = $("live").style.display === "block" ? s.steps.slice(-6) : s.steps;  // room for the live view
+      $("steps").innerHTML = shown.map(st =>
+        `<div class="step"><div class="dot k-${st.kind}">${ICON[st.kind] || ""}</div><div>${esc(st.text)}</div></div>`).join("");
+      $("n-ok").textContent = s.counts.ok; $("n-tray").textContent = s.counts.tray;
+      $("n-plans").textContent = s.counts.plans; $("n-q").textContent = s.counts.questions;
+      $("n-miss").textContent = s.counts.misses;
+      if (s.photo !== photoN) { photoN = s.photo; $("photo").src = "/photo.jpg?" + photoN; }
+      if (s.question && s.question !== asked) { asked = s.question; $("q").textContent = s.question; say(s.question); $("answer").focus(); }
+      $("ask").style.display = s.question ? "block" : "none";
+      $("now").classList.toggle("done", !!s.finished && !s.question);
+      $("nowlabel").textContent = s.finished ? "Finished" : "Now";
+      $("report").style.display = s.report ? "inline-block" : "none";
+      if (s.finished && !toldDone) { toldDone = true; say(s.doing); }
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+let liveUrl = "";
+function liveFrame() {  // one frame at a time, so a slow computer never queues them up
+  if (!liveUrl) { setTimeout(liveFrame, 1000); return; }
+  const img = $("liveimg");
+  img.onload = () => { $("live").style.display = "block"; setTimeout(liveFrame, 150); };
+  img.onerror = () => { $("live").style.display = "none"; setTimeout(liveFrame, 2000); };
+  img.src = liveUrl + "?" + Date.now();
+}
+poll();
+liveFrame();
+</script></body></html>

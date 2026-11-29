@@ -1,0 +1,24 @@
+name: Idea or feedback
+description: An idea, something that felt awkward, or a suggestion for the demo
+title: "[Idea] "
+labels: ["idea"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: About
+      options: ["The demo / story", "Teaching by hand (mirror)", "The agent", "Voice", "Simulator", "Printed mat / hardware", "Video / pitch", "Other"]
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or feedback
+      description: What would make it better, and why? Rough is fine.
+    validations:
+      required: true
+  - type: dropdown
+    id: score
+    attributes:
+      label: Which judging score would it help most?
+      options: ["Innovation", "Reliability", "X factor", "Style", "Not sure"]

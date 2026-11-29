@@ -1,0 +1,71 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SMO · Show me once: agent</title>
+<style>
+body{margin:12px;background:#111;color:#ddd;font:14px -apple-system,system-ui,sans-serif}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+#log{flex:1;min-width:320px;max-height:78vh;overflow:auto;background:#181818;border-radius:8px;padding:10px}
+#log .thought{color:#9fd3ff;margin-top:10px}
+#log pre{background:#0c0c0c;padding:6px;border-radius:6px;white-space:pre-wrap;margin:4px 0}
+#log .out{color:#b6e3b6;white-space:pre-wrap}
+#photo{width:480px;max-width:45vw;border-radius:8px}
+#ask{display:none;background:#3b2f00;border:1px solid #f9a825;border-radius:8px;padding:10px;margin-bottom:10px}
+#ask b{color:#ffd54f}
+input[type=text]{width:60%;font-size:16px;padding:6px;border-radius:6px;border:0}
+button{font-size:15px;padding:6px 14px;border-radius:6px;border:0;cursor:pointer;margin-left:6px}
+#state{font-size:16px;margin:6px 0 10px}.small{color:#999;font-size:12px}
+</style></head><body>
+<div id="state">Starting...</div>
+<a id="report" href="/report.html" target="_blank" style="display:none;background:#1e5f2b;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;margin-bottom:10px">Open the shift report</a>
+<div id="ask"><b>The robot asks:</b> <span id="q"></span><br><br>
+  <input type="text" id="answer" placeholder="Type your answer, or press Speak">
+  <button id="send">Send</button><button id="speak">Speak</button></div>
+<label class="small"><input type="checkbox" id="voice"> Voice: the robot reads its questions aloud</label>
+<div class="row" style="margin-top:8px">
+  <div id="log"></div>
+  <div><img id="photo"><div class="small">The newest photo the agent took.</div></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let shown = 0, asked = "", photoN = -1, toldDone = false;
+try { $("voice").checked = localStorage.getItem("agentVoice") === "1"; } catch (e) {}
+$("voice").onchange = () => { try { localStorage.setItem("agentVoice", $("voice").checked ? "1" : "0"); } catch (e) {} };
+const say = t => { if ($("voice").checked && window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } };
+const esc = t => t.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"}[c]));
+
+async function send(text) {
+  if (!text.trim()) return;
+  await fetch("/answer", {method: "POST", body: JSON.stringify({text})});
+  $("answer").value = "";
+}
+$("send").onclick = () => send($("answer").value);
+$("answer").onkeydown = e => { if (e.key === "Enter") send($("answer").value); };
+$("speak").onclick = () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) { alert("Speaking needs Chrome or Edge"); return; }
+  const r = new Rec(); r.lang = "en-US";
+  r.onresult = e => { $("answer").value = e.results[0][0].transcript; send($("answer").value); };
+  r.start();
+};
+
+async function poll() {
+  while (true) {
+    try {
+      const s = await (await fetch("/status")).json();
+      $("state").textContent = s.state;
+      for (; shown < s.turns.length; shown++) {
+        const t = s.turns[shown], d = document.createElement("div");
+        d.innerHTML = `<div class="thought">${shown + 1}. ${esc(t.thought || "")}</div>` +
+          (t.code ? `<pre>${esc(t.code)}</pre>` : "") + `<div class="out">${esc(t.output || "")}</div>`;
+        $("log").appendChild(d); $("log").scrollTop = 1e9;
+      }
+      if (s.question && s.question !== asked) { asked = s.question; $("q").textContent = s.question; say(s.question); }
+      $("ask").style.display = s.question ? "block" : "none";
+      if (s.photo !== photoN) { photoN = s.photo; $("photo").src = "/photo.jpg?" + photoN; }
+      if (s.finished && !s.question && !toldDone) { toldDone = true; say(s.state); }
+      if (s.report) $("report").style.display = "inline-block";
+    } catch (e) {}
+    await new Promise(r => setTimeout(r, 700));
+  }
+}
+poll();
+</script></body></html>

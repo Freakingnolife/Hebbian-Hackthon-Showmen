@@ -1,0 +1,61 @@
+{
+  "_help": "The 1-minute demo video, shot by shot. make-video builds it from the clips in film/: each shot's 'file' is a name without extension (.mp4, .mov, .m4v, .jpg or .png all work). 'seconds' is how long the shot lasts; 'start' skips into a clip; 'speed' plays it faster (2 = twice as fast). A shot with 'card' is a title card. A missing clip becomes a grey placeholder, so a draft can be built any time. Put a voice-over in film/voiceover.m4a (or .mp3/.wav) to add sound. 'corner_note' is drawn in the top-left corner of every clip: set it to \"Simulator\" if you use simulator footage, so the video says so.",
+  "corner_note": "",
+  "shots": [
+    {
+      "card": "Show me once (SMO)",
+      "sub": "Teach a robot a job in 10 seconds, with no code",
+      "seconds": 3
+    },
+    {
+      "card": "A small workshop can't afford a robot programmer.",
+      "sub": "Every new job means weeks of programming.",
+      "seconds": 4
+    },
+    {
+      "file": "1_show",
+      "caption": "1. Sort a few parts with your own hands, once",
+      "seconds": 8
+    },
+    {
+      "file": "2_understand",
+      "caption": "2. Before and after: Gemini 4 works out the rule",
+      "seconds": 5
+    },
+    {
+      "file": "5_ask",
+      "caption": "3. A part it never saw? It asks, and you just point",
+      "seconds": 9
+    },
+    {
+      "file": "3_plan",
+      "caption": "4. It shows its plan before it moves",
+      "seconds": 4
+    },
+    {
+      "file": "4_do",
+      "caption": "5. It does the job itself, through Hebbian's RUA",
+      "seconds": 11
+    },
+    {
+      "file": "6_check",
+      "caption": "6. It checks its own work",
+      "seconds": 4
+    },
+    {
+      "file": "7_again",
+      "caption": "7. Next time it already knows: no question",
+      "seconds": 4
+    },
+    {
+      "card": "Gemini 4  +  OpenCV  +  Hebbian RUA SDK",
+      "sub": "Gemini understands. OpenCV measures. RUA moves. It learns the rule, not the motion, and asks when it is unsure.",
+      "seconds": 5
+    },
+    {
+      "card": "Show me once (SMO)",
+      "sub": "Show it once. It does the job. github.com/Espivc/rua-practice",
+      "seconds": 3
+    }
+  ]
+}

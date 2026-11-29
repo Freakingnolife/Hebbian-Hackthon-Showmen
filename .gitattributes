@@ -1,0 +1,5 @@
+# Keep Linux line endings on every computer, so start.sh and the scripts run in WSL and on Mac.
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.jpg binary

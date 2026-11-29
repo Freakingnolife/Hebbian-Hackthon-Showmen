@@ -1,0 +1,154 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>SMO · Show me once: hand</title>
+<style>
+body{margin:12px;background:#111;color:#ddd;font:14px -apple-system,system-ui,sans-serif}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.pane{position:relative;width:480px;max-width:46vw}
+video,canvas,img{width:100%;border-radius:8px;display:block}
+video{transform:scaleX(-1)}
+canvas{position:absolute;left:0;top:0;pointer-events:none}
+button{font-size:16px;padding:8px 16px;margin-right:8px;border-radius:6px;border:0;cursor:pointer}
+#start{background:#2e7d32;color:#fff}#stop{background:#c62828;color:#fff}
+#msg{font-size:16px;margin:10px 0}.small{color:#999;font-size:12px}
+</style></head><body>
+<div><button id="start">Start show</button><button id="stop">Stop show</button>
+  <label class="small"><input type="checkbox" id="voice"> Voice (add-on): robot talks, say "start" / "stop", and explain as you show</label>
+  <span id="pinch" class="small"></span></div>
+<div id="msg">Loading hand tracking (first time takes a few seconds)...</div>
+<div class="row">
+  <div class="pane"><video id="v" autoplay playsinline muted></video><canvas id="c"></canvas>
+    <div class="small">Your camera (mirrored). Move your hand; pinch thumb and index finger to grab or drop.</div></div>
+  <div class="pane"><img id="top"><div class="small">Overhead camera: the arm follows your hand inside the safe box.</div></div>
+</div>
+<script type="module">
+import {FilesetResolver, HandLandmarker} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+const msg = document.getElementById("msg"), video = document.getElementById("v");
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const PINCH_ON = 0.25, PINCH_OFF = 0.45;  // thumb-index gap, as a share of hand size
+const PINCH_FRAMES = 4;  // the gap must stay small this many frames in a row (~0.15 s): no accidental pinches
+let pinched = false, pinches = 0, lastPost = 0, closeFrames = 0;
+
+document.getElementById("start").onclick = () => fetch("/show/start", {method: "POST"});
+document.getElementById("stop").onclick = () => fetch("/show/stop", {method: "POST"});
+
+async function overhead() {  // refresh the overhead view
+  const img = document.getElementById("top");
+  while (true) {
+    try {
+      const r = await fetch("/overhead.jpg?" + Date.now());
+      const url = URL.createObjectURL(await r.blob()), old = img.src;
+      img.src = url; if (old.startsWith("blob:")) URL.revokeObjectURL(old);
+      const s = await (await fetch("/status")).json();
+      if (!msg.dataset.err) msg.textContent = s.message;
+      window.voiceStatus?.(s);
+    } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+  }
+}
+overhead();
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+try {
+  const files = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+  const tracker = await HandLandmarker.createFromOptions(files, {
+    baseOptions: {modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"},
+    runningMode: "VIDEO", numHands: 1});
+  video.srcObject = await navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}});
+  await video.play();
+  msg.textContent = "Hand tracking ready. Press Start show.";
+
+  function frame() {
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const result = tracker.detectForVideo(video, performance.now());
+    const hand = result.landmarks && result.landmarks[0];
+    let body = {visible: false, pinches};
+    if (hand) {
+      const palm = hand[9];  // base of the middle finger: steadier than a fingertip
+      const gap = dist(hand[4], hand[8]) / dist(hand[0], hand[9]);
+      closeFrames = gap < PINCH_ON ? closeFrames + 1 : 0;
+      if (!pinched && closeFrames >= PINCH_FRAMES) { pinched = true; pinches += 1; }
+      else if (pinched && gap > PINCH_OFF) { pinched = false; }
+      body = {visible: true, x: palm.x, y: palm.y, pinches};
+      ctx.fillStyle = pinched ? "#ff5252" : "#69f0ae";  // draw mirrored, like the video
+      for (const p of hand) { ctx.beginPath(); ctx.arc((1 - p.x) * canvas.width, p.y * canvas.height, 4, 0, 7); ctx.fill(); }
+      document.getElementById("pinch").textContent = pinched ? "  pinched" : "";
+    }
+    const now = performance.now();
+    if (now - lastPost > 66) {  // about 15 updates a second
+      lastPost = now;
+      fetch("/hand", {method: "POST", body: JSON.stringify(body)}).catch(() => {});
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+} catch (e) {
+  msg.dataset.err = "1";
+  msg.textContent = "Hand tracking could not start: " + e + ". Allow camera access, and check the internet connection (the hand model loads from Google's CDN).";
+}
+</script>
+<script>
+// ---- VOICE ADD-ON (optional, off by default) --------------------------------------
+// Tick the box to turn it on. Uses only the browser: its built-in voice through the
+// computer's speaker, and its speech recognition (Chrome or Edge) for "start" / "stop".
+// Nothing else depends on this block: with the box unticked the page works as before.
+(() => {
+  const box = document.getElementById("voice");
+  let on = false, lastEvents = -1, lastMessage = "", hearing = null;
+  try { box.checked = localStorage.getItem("voice") === "1"; } catch (e) {}
+
+  function say(text) {
+    if (!on || !window.speechSynthesis) return;
+    window.speechSynthesis.cancel();  // newest news wins: never queue up stale lines
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  }
+
+  window.voiceStatus = (s) => {  // called with every /status the page reads
+    const events = s.events || [];
+    if (lastEvents >= 0 && events.length > lastEvents) {
+      const e = events[events.length - 1];
+      say(e.type === "pick" ? "Got it." : "Dropped it.");
+    }
+    lastEvents = events.length;
+    if (s.message !== lastMessage) {
+      if (s.message.startsWith("showing") && !lastMessage.startsWith("showing")) say("I'm watching. Show me.");
+      if (s.message.startsWith("saved")) say("Thanks. I saved what you showed me.");
+      if (s.message.startsWith("missed")) say("Missed. Try again.");
+      lastMessage = s.message;
+    }
+  };
+
+  function listen() {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) { document.getElementById("msg").textContent = "Voice commands need Chrome or Edge; the robot can still talk."; return; }
+    hearing = new Rec();
+    hearing.lang = "en-US"; hearing.continuous = true; hearing.interimResults = false;
+    hearing.onresult = (ev) => {
+      const said = ev.results[ev.results.length - 1][0].transcript.trim();
+      const words = said.toLowerCase();
+      const short = words.split(/\s+/).length <= 3;  // a command is a word or two, not an explanation
+      if (short && /\bstart\b/.test(words)) fetch("/show/start", {method: "POST"});
+      else if (short && /\b(stop|done|finish)\b/.test(words)) fetch("/show/stop", {method: "POST"});
+      else if (said) {  // an explanation, e.g. "red marks are rejects": Gemini will use it
+        fetch("/said", {method: "POST", body: JSON.stringify({text: said})});
+        document.getElementById("msg").textContent = "Heard: " + said;
+      }
+    };
+    hearing.onend = () => { if (on) try { hearing.start(); } catch (e) {} };  // keep listening
+    try { hearing.start(); } catch (e) {}
+  }
+
+  function set(value) {
+    on = value;
+    try { localStorage.setItem("voice", on ? "1" : "0"); } catch (e) {}
+    if (on) { say("Voice on."); listen(); }
+    else { window.speechSynthesis?.cancel(); hearing?.stop(); hearing = null; }
+  }
+  box.onchange = () => set(box.checked);
+  if (box.checked) set(true);
+})();
+</script>
+</body></html>

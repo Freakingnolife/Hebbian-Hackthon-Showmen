@@ -1,0 +1,60 @@
+{
+  "_help": "A4 practice mat, for camera and vision tests at home only (vision-test --practice-mat). Not for the arm: the arm needs the A3 mat and table.json. Positions are metres on the page: x up the page from its bottom edge, y to the left of its centre line. Hold the camera straight down, 62 cm above the page and over its centre, with the page's title at the top of the image.",
+  "mat": {
+    "paper_mm": [
+      297,
+      210
+    ],
+    "paper_x": [
+      0.0,
+      0.21
+    ],
+    "practice": true
+  },
+  "markers": {
+    "dictionary": "DICT_4X4_50",
+    "size": 0.04,
+    "centres": {
+      "0": [
+        0.175,
+        0.115
+      ],
+      "1": [
+        0.175,
+        -0.115
+      ],
+      "2": [
+        0.035,
+        -0.115
+      ],
+      "3": [
+        0.035,
+        0.115
+      ]
+    }
+  },
+  "table_z": 0.0,
+  "camera_height": 0.62,
+  "camera_xy": [
+    0.105,
+    0.0
+  ],
+  "block_height": 0.04,
+  "safe_box": {
+    "x": [
+      0.065,
+      0.145
+    ],
+    "y": [
+      -0.09,
+      0.09
+    ]
+  },
+  "ok_zone": {
+    "xy": [
+      0.105,
+      0.045
+    ],
+    "half": 0.03
+  }
+}

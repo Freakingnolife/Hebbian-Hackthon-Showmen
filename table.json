@@ -1,0 +1,154 @@
+{
+  "_help": "Positions in metres from the arm's base frame (+x forward, +y to the arm's left). These match the printable A3 mat (mat_A3.pdf, made by print_mat.py) and the simulator. With the printed mat you measure nothing: stand the arm's base on its printed outline. Mount the overhead camera so the arm is at the BOTTOM of the image, then run show_me_once.py calibrate.",
+  "mat": {
+    "paper_mm": [
+      420,
+      297
+    ],
+    "paper_x": [
+      -0.03,
+      0.267
+    ],
+    "base_outline": {
+      "x": [
+        -0.022,
+        0.064
+      ],
+      "y": [
+        -0.057,
+        0.053
+      ]
+    },
+    "pan_axis": [
+      0.0388,
+      0.0
+    ]
+  },
+  "markers": {
+    "dictionary": "DICT_4X4_50",
+    "size": 0.04,
+    "centres": {
+      "0": [
+        0.235,
+        0.17
+      ],
+      "1": [
+        0.235,
+        -0.17
+      ],
+      "2": [
+        0.095,
+        -0.17
+      ],
+      "3": [
+        0.095,
+        0.17
+      ]
+    }
+  },
+  "arm_offset": [
+    0.0,
+    -0.005
+  ],
+  "_arm_offset_note": "Where the arm's base really stands relative to its printed outline (metres, x forward, y left). Measured and saved by show_me_once.py calibrate-arm.",
+  "table_z": 0.0,
+  "camera_height": 0.62,
+  "camera_xy": [
+    0.17,
+    0.0
+  ],
+  "block_height": 0.04,
+  "parts": {
+    "colour_rgb": [
+      0.2,
+      0.68,
+      0.3
+    ],
+    "mark_side": 0.02,
+    "mark_height": 0.001,
+    "mark_rgb": {
+      "red": [
+        0.85,
+        0.1,
+        0.1
+      ],
+      "blue": [
+        0.15,
+        0.3,
+        0.9
+      ]
+    },
+    "tray_rgb": [
+      0.15,
+      0.35,
+      0.85
+    ]
+  },
+  "_parts_note": "The real printed parts, so the simulator looks like them: green cubes, a 20 mm colour mark raised 1 mm on top (red = reject, blue = the odd part), a blue tray. Green because SO-101 arms are often printed yellow or orange, and the parts must not look like the arm. cad/make_stl.py and show_sim.py both read this.",
+  "grasp_height": 0.02,
+  "hover_height": 0.06,
+  "drop_height": 0.06,
+  "place_height": 0.035,
+  "_place_note": "Where there are no walls (the OK area), the arm lowers the part until its bottom is 15 mm above the mat before letting go (tool at place_height), instead of dropping it from drop_height. studies/drop_test.md: from 15 mm all gentle places stay in their spot. Lower, the opening jaw would swing into the tray wall. The tray keeps drop_height: its walls hold the part.",
+  "grippers": {
+    "stock": {
+      "fixed_jaw_from_tool": 0.0
+    },
+    "soft-gripper-camera": {
+      "fixed_jaw_from_tool": 0.005,
+      "station_says": "TPU fingers"
+    }
+  },
+  "_grippers_note": "Which jaws the arm has. RUA puts the tool point on the fixed jaw's inner face on the stock SO-101, but midway between the fingers on Hebbian's soft (TPU) gripper with the wrist camera, whose fixed finger is 5 mm from it (measured from RUA's own model: studies/gripper_geometry.py). The code reads which one from the station's description (the soft gripper's says station_says) and shifts every grasp by fixed_jaw_from_tool, so grasp_offset stays measured from the fixed jaw on both.",
+  "grasp_offset": 0.023,
+  "grasp_opening": 0.41,
+  "_grasp_note": "The SO-101's tool point is the inner face of the fixed jaw; the moving jaw closes toward it. To hold a part in the middle of the jaws, the tool goes grasp_offset (half the part + 3 mm) beside the part's centre, on the fixed-jaw side. grasp_height is where the jaws hold it (20 mm up a 40 mm part). grasp_opening 0.41 clears a 40 mm part on the way down (bench: closest jaw-to-part gap about 8 mm, measured in the simulator); the jaws touch it at about 0.27 (show_sim.py works this out from the jaw mesh at start-up). grip_empty_below is set by grip-check on the real arm.",
+  "grip_empty_below": 0.124,
+  "_grip_note": "After closing, a gripper opening below grip_empty_below (0 closed, 1 open) means it grabbed nothing. Simulator: empty 0.00, holding a 4 cm block about 0.38. On the real arm, run show_me_once.py grip-check: it measures both and saves the halfway value.",
+  "safe_box": {
+    "x": [
+      0.1,
+      0.25
+    ],
+    "y": [
+      -0.17,
+      0.17
+    ],
+    "reach_r": [
+      0.14,
+      0.24
+    ]
+  },
+  "new_zone": {
+    "xy": [
+      0.16,
+      0.115
+    ],
+    "half": [
+      0.055,
+      0.025
+    ]
+  },
+  "ok_zone": {
+    "xy": [
+      0.17,
+      0.035
+    ],
+    "half": [
+      0.0525,
+      0.025
+    ]
+  },
+  "tray": {
+    "xy": [
+      0.17,
+      -0.08
+    ],
+    "inner": 0.1,
+    "wall": 0.002,
+    "height": 0.025,
+    "floor": 0.002
+  },
+  "_zones_note": "Three areas in a row, as the camera sees them: new parts on the left, the OK area in the middle, the reject tray on the right (its outline is printed on the mat). New parts and OK hold 2 parts each, one behind the other (half is [x, y]); the tray holds up to 4. The jaws close along y; when picking a 40 mm part with the jaws open they reach about 46 mm toward the tray and 38 mm the other way from its centre (measured in the simulator, show_sim.py jaw clearance), so the areas are spaced for that. The robot only picks from the new-parts area. Part centres must stay inside the work zone (safe_box cut to reach_r); the printed areas may reach past it by up to half a part.",
+  "_reach_note": "Pointing straight down, the SO-101 reaches a half-ring around its base: 14 to 24 cm from the base (reach_r; with the stock jaws it reaches from 13 cm, but Hebbian's soft gripper is about 9 mm longer and needs 14), and hovers at most about 6 cm above the table. Part centres and the tray's centre stay inside safe_box and reach_r; tray walls under 3 cm."
+}
